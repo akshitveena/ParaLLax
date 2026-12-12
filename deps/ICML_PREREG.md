@@ -153,3 +153,48 @@ if** the mean paired difference is ≥ 0.02 **and** its 95% t-interval over the 
 Otherwise the paper drops "measuring validity requires per-step structure" and presents Step-SDAE as
 one demonstration vehicle. Secondary (reported, not decisive): F − AP, F − APS, and AUPRC versions.
 
+**D4 (added 2026-12-12, before any SDVAE code existed). P5 is replaced by P5′ (Step-SDVAE).**
+
+**P5′. Step-SDVAE: a detector that is confound-free by construction.** Question: can a step-level
+variational model keep the validity signal while its raw score needs no post-hoc control? And can
+validity be separated from surface statistics at all (E5 found them entangled in the 7B)?
+
+*Expectation stated in advance:* controlled AUROC is not expected to exceed ~0.64 (frozen inputs;
+P4/E4 ceiling). Success is about the raw–controlled gap, not about a higher number.
+
+*Model.* Inputs = cached frozen MiniLM step embeddings; denoising = 25% of steps replaced by a learned
+mask token (`make_corrupt`). Linear 384→256 + 2-layer Transformer encoder (d 256, 4 heads, ffn 512),
+then per-step Gaussian heads: z_v (16-d, validity factor) and z_c (48-d, content factor). Decoder:
+MLP on [z_v, z_c, c] → clean step embedding, loss 1 − cosine. Conditioning vector c (per solution):
+standardized [log length, LaTeX density, n_steps] (fit on train), measured-difficulty percentile
+(0 if missing) + missing flag, dataset one-hot (9 dims). Prior N(0, I); β = 1 with linear warm-up over
+the first 5 epochs. Heads on z_v only: per-step PRM head (BCE, step labels) and attention-pooled chain
+head (BCE). Adversary: gradient reversal (λ = 1) → MLP 16→64→9 predicting c from attention-pooled
+z_v (MSE). AdamW lr 3e-4, wd 0.01, batch 32, 30 epochs, seeds 0–4. Evaluation uses posterior means.
+
+*Splits.* Same seed-based 80/20 shuffle as P2–P4 (so numbers pair with P4 seed by seed). A Step-SDAE
+reference is retrained on the same splits for the decodability comparison.
+
+*Metrics (test 20%).* Representation = attention-pooled z_v means. Raw and controlled AUROC/AUPRC
+with the P4 probe (residualize on [1, surface, dataset one-hot], fit on train). Chain-head AUROC.
+Confound decodability from the pooled representation: ridge R² for each of log length, LaTeX
+density, n_steps; dataset accuracy (logistic). Same for the Step-SDAE reference. Mean KL per step
+for z_v and z_c.
+
+*Pairs.* Fixed-problem 43 pairs (P1 protocol: pair-problem solutions excluded from training, 5 seeds,
+chain-head P(B)). CEM 334 pairs (P1b protocol: 5-fold GroupKFold by problem, seed 0, out-of-fold
+chain-head P(B)). Pairwise accuracy with the same bootstraps.
+
+*Primary success (both required, means over the 5 seeds):*
+(1) gap = raw AUROC − controlled AUROC ≤ 0.03 (Step-SDAE's gap in P4 was 0.111), and
+(2) controlled AUROC ≥ Step-SDAE reference controlled AUROC − 0.01.
+Secondary: lower surface decodability than the Step-SDAE reference.
+
+*Failure rules.* Mean z_v KL < 0.1 nats/step = posterior collapse → run reported as failed, not tuned.
+No hyperparameter changes after seeing test numbers; any change goes in a new deviation entry.
+
+*Mech-interp (descriptive, seed 0).* For each z_v dimension: Spearman ρ with each surface statistic
+and with the B label; mean-ablation (set to train mean) → change in chain-head AUROC; traversal ±2σ on
+all steps → change in mean chain P(B). A dimension is "surface-carrying" if |ρ| > 0.2 with any surface
+statistic. Report the controlled AUROC of a probe on the non-surface-carrying dimensions only.
+
