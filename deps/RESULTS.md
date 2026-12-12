@@ -181,6 +181,74 @@ With surface features matched, the null is at chance and the detector still disc
 not overlap. The effect is real but about 40% of the size first reported (lift over chance 0.174, not
 0.371).
 
+## Phase P2–P4 — Measured difficulty, threshold-free within dataset, simple baselines (pre-registered)
+
+`experiments/icml/p234.py`; prereg P2–P4 + D2. 5 seeds, fresh frozen Step-SDAE per seed, held-out 20%.
+Measured difficulty: MATH level (500/500 matched to the full MATH test set), Omni-MATH rating (500/500).
+
+**P2a — Type-B rises with directly measured difficulty, within a dataset.**
+
+| dataset | B-rate by difficulty | Spearman ρ | rating as score, AUROC | logit slope [95% CI] |
+|---|---|---|---|---|
+| MATH | L1 0.11 · L2 0.12 · L3 0.19 · L4 0.20 · L5 0.27 | +0.133 (p=0.003) | 0.596 | +0.35 [+0.12, +0.59] |
+| Omni-MATH | low 0.31 · mid 0.55 · high 0.76 | +0.418 (p≈1e-22) | 0.741 | +1.00 [+0.78, +1.25] |
+
+The phenomenon holds with a direct difficulty measure and is not dataset identity (answers R3).
+
+**P2b — text-free null variants (MATH + Omni-MATH rows; held-out AUROC / AUPRC).**
+
+| null features | AUROC | AUPRC |
+|---|---|---|
+| surface (length, LaTeX, steps) | 0.788±0.026 | 0.667±0.036 |
+| surface + dataset | 0.793±0.032 | 0.677±0.033 |
+| measured difficulty only | 0.667±0.029 | 0.526±0.044 |
+| surface + measured difficulty | 0.788±0.024 | 0.679±0.031 |
+
+Dataset ID adds nothing beyond surface features (+0.005). Measured difficulty alone is weaker (0.667)
+and adds nothing on top of surface. **So the null's power comes from solution-level surface
+statistics, which subsume problem difficulty. "Difficulty-only null" is a misnomer; call it the
+text-free surface null.** Consistent with P1 (surface features still separate A/B within a problem).
+
+**P2c — controlling measured difficulty instead of dataset ID (Step-SDAE, same rows).**
+raw 0.757±0.044 → control {surface + dataset} 0.640±0.038 → control {surface + measured difficulty}
+0.649±0.040 (AUPRC 0.525 both). Swapping dataset ID for measured difficulty changes almost nothing,
+so the controlled result is not an artifact of controlling dataset identity (answers R1's
+over-control concern about the dataset variable).
+
+**P3 — threshold-free within each dataset (AUROC, held-out).**
+
+| | MATH | OlympiadBench | Omni-MATH |
+|---|---|---|---|
+| text-free surface null | **0.742±0.070** | **0.708±0.053** | 0.732±0.028 |
+| pooled SBERT | 0.644±0.075 | 0.663±0.062 | **0.751±0.025** |
+| Step-SDAE raw | 0.694±0.099 | 0.687±0.048 | 0.720±0.023 |
+| Step-SDAE controlled | 0.603±0.113 | 0.659±0.035 | 0.675±0.034 |
+
+(GSM8K: n_B ≈ 7 per split; not interpreted.) Within every dataset the text-free null is strong
+(0.71–0.74) and raw Step-SDAE does **not** beat it. A controlled signal survives above chance in
+every dataset (0.60–0.68). **This withdraws the trivial-baseline sentence in Phase MP** ("the null
+never meaningfully beats a constant classifier within a dataset") — that was thresholded f1;
+threshold-free, the null is strong within every dataset.
+
+**P4 — simple baselines (overall held-out, AUROC / AUPRC).**
+
+| representation | raw | controlled |
+|---|---|---|
+| mean-pooled steps + logistic regression | 0.736±0.023 / 0.564±0.027 | 0.636±0.011 / 0.429±0.016 |
+| attention pooling, no SDAE | 0.746±0.027 / 0.580±0.032 | 0.634±0.010 / 0.429±0.017 |
+| Step-SDAE (frozen) | 0.744±0.039 / 0.590±0.048 | 0.633±0.035 / 0.464±0.036 |
+
+**By the pre-registered P4 rule, the baselines match Step-SDAE within one sd**, so frozen Step-SDAE
+is a demonstration vehicle, not a necessary architecture (R4 was right). Only controlled AUPRC shows
+a small edge (+0.035, about 1 sd). The earlier "pooled representations fall to the floor (f1 0.29)
+while per-step reaches 0.59" contrast does not hold threshold-free for frozen encoders and is likely
+largely a fixed-threshold artifact. **Open:** end-to-end (unfrozen) Step-SDAE vs an end-to-end pooled
+baseline, which the paper's 0.591 headline uses.
+
+**What survives for ICML:** every representation deflates by about 0.10–0.11 AUROC under control,
+and a residual signal of about 0.63–0.65 AUROC survives for all of them. The contribution is the
+measurement claim, not the architecture.
+
 ## Phase P1 — Fixed-problem pilot (pre-registered, deps/ICML_PREREG.md)
 
 Same problem, so problem difficulty is exactly constant. 40 problems with both an A and a B solution
@@ -210,7 +278,7 @@ multi-sample corpus (prereg P6) is required before any fixed-problem claim.
 | Olympiad | 0.487 | 0.331 (below) | 0.662 (+0.175) |
 | OmniMath | 0.682 | 0.717 (+0.035) | 0.802 (+0.120) |
 
-Honest claim: the difficulty-null is at-or-below trivial (below on MATH/Olympiad, +0.035 on
+**[Withdrawn 2026-12-12 — thresholded-f1 artifact; see Phase P2–P4 / P3.]** Original text: the difficulty-null is at-or-below trivial (below on MATH/Olympiad, +0.035 on
 OmniMath), while step-SDAE clears trivial by a consistent +0.12–0.18. Removes the OmniMath caveat's
 sting: the null never *meaningfully* beats a constant classifier; the step-structured signal does.
 
