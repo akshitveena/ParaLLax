@@ -181,6 +181,35 @@ With surface features matched, the null is at chance and the detector still disc
 not overlap. The effect is real but about 40% of the size first reported (lift over chance 0.174, not
 0.371).
 
+## Phase P5′ — Step-SDVAE (pre-registered D4): **FAILED** (posterior collapse) — informative negative
+
+`experiments/icml/p5_sdvae.py`. Validity latent z_v (16-d) + content latent z_c (48-d) per step;
+decoder conditioned on surface statistics, measured difficulty and dataset; PRM and chain heads on z_v;
+gradient-reversal adversary predicting the confounds from pooled z_v. Same splits as P4; 5 seeds.
+
+| | raw AUROC | controlled AUROC | gap | ctl AUPRC | R² length | R² LaTeX | R² steps | dataset acc |
+|---|---|---|---|---|---|---|---|---|
+| Step-SDVAE | 0.800±0.018 | 0.662±0.014 | +0.138 | 0.485 | 0.57 | 0.12 | 0.45 | 0.55 |
+| Step-SDAE ref | 0.744±0.039 | 0.633±0.035 | +0.112 | 0.464 | 0.74 | 0.57 | 0.94 | 0.59 |
+
+**Pre-registered verdict: FAILED** — mean z_v KL 0.062 nats/step < 0.1 (z_c 0.007: fully collapsed).
+Not tuned, per the rule. The primary criterion also fails independently of collapse: gap 0.138 vs the
+≤ 0.03 target (larger than Step-SDAE's 0.112). The adversary reduced surface decodability but the
+remaining surface information is the label-correlated part.
+
+**Mech-interp (seed 0, descriptive):** 16/16 dimensions are surface-carrying. Every validity-tracking
+dimension tracks length with the same sign (dim 4: ρ(B) +0.46, ρ(length) +0.56; dim 10: ρ(B) −0.47,
+ρ(length) −0.56; dim 3: +0.46 / +0.55). Single-dimension ablation moves AUROC by ≤ 0.002 (distributed).
+A model built to separate validity from surface statistics could not. With E5 (entangled in the 7B),
+this suggests the entanglement is a property of the labels (unsound solutions are longer), not of any
+verifier. Suggestive only: it comes from a collapsed run.
+
+Not claimable (failed run, not a criterion): controlled AUROC 0.662 vs 0.633 (≈1 sd); fixed-problem
+pairs 0.674 [0.524, 0.810] (null 0.651); CEM pairs 0.686 [0.635, 0.734]. The prediction "controlled ≤
+~0.64" was slightly off. **Recommendation:** report as a negative appendix result; do not retry with
+anti-collapse tricks (the gap misses by 0.11 and the mech-interp shows why), unless a new
+pre-registered entry is filed and disclosed as a second attempt.
+
 ## Phase P2–P4 — Measured difficulty, threshold-free within dataset, simple baselines (pre-registered)
 
 `experiments/icml/p234.py`; prereg P2–P4 + D2. 5 seeds, fresh frozen Step-SDAE per seed, held-out 20%.
