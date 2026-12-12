@@ -86,4 +86,13 @@ decodability from z (R²; should fall), (ii) validity AUROC from z. **Convergenc
 
 ## Deviations
 
-(none yet)
+**D1 (added 2026-12-12, after P1 returned WARNING, before running P1b).** P1 used a leakage-free
+detector and tied the null (0.651 vs 0.651). The earlier matched-pair result in RESULTS.md (Phase MP,
+0.871 vs 0.555) used a detector trained on all records, including the matched solutions. Added:
+
+**P1b. Leakage-free rerun of the coarsened-exact-matching (CEM) pairs.** 5-fold cross-fitting grouped
+by problem (GroupKFold); for each fold, train the frozen detector (seed 0, 30 epochs) and the
+difficulty-only null on the other four folds, score the held-out fold → out-of-fold P(B) for all
+1,700. Then the identical CEM procedure as Phase MP (same dataset, exact n_steps, |Δ log length| ≤
+0.1, greedy nearest match) and pairwise accuracy with a 10,000-draw bootstrap over pairs. Whatever
+the result, it replaces 0.871 / 0.555 in RESULTS.md as the reportable number.
