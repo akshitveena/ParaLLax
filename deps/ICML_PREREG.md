@@ -96,3 +96,26 @@ difficulty-only null on the other four folds, score the held-out fold → out-of
 1,700. Then the identical CEM procedure as Phase MP (same dataset, exact n_steps, |Δ log length| ≤
 0.1, greedy nearest match) and pairwise accuracy with a 10,000-draw bootstrap over pairs. Whatever
 the result, it replaces 0.871 / 0.555 in RESULTS.md as the reportable number.
+
+**D2 (added 2026-12-12, after the MATH test-set download, before running P2–P4).** Decisions the
+plan left open, fixed now without having seen any P2–P4 output:
+1. *Coverage.* Measured difficulty is available for 1,000 problems: MATH 500/500 (levels 1–5, matched
+   to the full 5,000-problem MATH test set; only 57 are in MATH-500) and Omni-MATH 500/500 (rating).
+   OlympiadBench and GSM8K have no rating; P2(b) and P2(c) therefore use only MATH + Omni-MATH rows.
+2. *Common scale.* MATH levels and Omni-MATH ratings are on different scales, so pooled analyses use
+   the **within-dataset percentile rank** of the rating (0–1). This removes between-dataset difficulty
+   on purpose, so it is the conservative test of "difficulty itself". P2(a) also reports, per dataset,
+   the threshold-free AUROC of the raw rating used directly as a Type-B score (no fitting).
+3. *No checkpoint reuse.* For every seed s, the 80/20 split is the standard seed-based shuffle of all
+   1,700 records, and a fresh frozen Step-SDAE is trained on that seed's 80%. Earlier checkpoints are
+   not reused (their splits may not match — the D1 lesson).
+4. *"Raw" vs "controlled" for any representation* = logistic probe on the pooled representation,
+   without vs with linear residualization of the representation on the confound set (residualizer
+   and probe fit on train rows only). Step-SDAE's pooled representation is the model's
+   attention-pooled chain representation.
+5. *P4(ii) attention-pool baseline:* one linear attention scorer over the 384-d step embeddings,
+   softmax over non-pad steps, weighted sum, linear head, BCE on the chain label; Adam lr 1e-3,
+   batch 32, 30 epochs, seed s.
+6. *P2(a) slope:* logistic regression of the B label on the standardized rating within each dataset,
+   95% CI from 2,000 bootstrap resamples of solutions.
+
