@@ -119,3 +119,37 @@ plan left open, fixed now without having seen any P2–P4 output:
 6. *P2(a) slope:* logistic regression of the B label on the standardized rating within each dataset,
    95% CI from 2,000 bootstrap resamples of solutions.
 
+**D3 (added 2026-12-12, after P4, before any code for P9 existed).**
+
+**P9. End-to-end architecture check.** Does per-step structure help once the encoder is fine-tuned,
+the regime of the paper's 0.591 headline?
+
+*Selection-leak note found while designing P9.* `train_sdae_e2e.py` picks the best epoch by f1_B on
+its validation split and `eval_e2e.py` reports the controlled probe on that same split, so the 0.591
+headline used checkpoint selection on the evaluation data. P9 fixes this and measures the size of
+the effect.
+
+*Split.* Per seed s ∈ {0..4}: the identical 80/20 shuffle used by `split_recs(recs, s)` and
+`probe_f1` (so the test 20% equals the old headline's split). Inside the 80%, a dev set of 12.5% of
+it (10% of all), chosen with RandomState(s + 1000), is used only for early stopping. The test 20% is
+never used for any choice.
+
+*Models* (same fine-tuned MiniLM init, same text corruption of training inputs, del_ratio 0.25;
+AdamW, encoder lr 2e-5, head lr 3e-4, wd 0.01, batch 32, ≤12 epochs, patience 4, selection = dev
+AUROC of the model's own chain output):
+- **F** — Step-SDAE, heads prm_chain (the paper's model).
+- **MP** — mean-pool the step embeddings → linear chain head (chain loss only).
+- **AP** — attention-pool the step embeddings → linear chain head (chain loss only).
+- **APS** — AP plus a linear per-step head on the step embeddings trained with the step labels
+  (per-step supervision without the bottleneck or decoder; separates "structure" from "extra labels").
+
+*Metrics on the test 20%* (pooled representation = F's attention-pooled bottleneck; MP's mean;
+AP/APS's attention pool): raw and controlled AUROC / AUPRC / f1_B of the paper's probe (confounds =
+`build_confounds`, residualizer and logistic probe fit on the 80%); plus the model's own chain-output
+AUROC. Diagnostic only: head AUROC on test at the epoch that would have been chosen by test vs by dev.
+
+*Primary.* Controlled AUROC, F − MP, paired by seed. **The per-step-architecture claim survives only
+if** the mean paired difference is ≥ 0.02 **and** its 95% t-interval over the 5 seeds excludes 0.
+Otherwise the paper drops "measuring validity requires per-step structure" and presents Step-SDAE as
+one demonstration vehicle. Secondary (reported, not decisive): F − AP, F − APS, and AUPRC versions.
+
