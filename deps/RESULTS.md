@@ -164,22 +164,43 @@ stated as a MEASURED tendency (answers M7 without an RL run; makes the E1 text-a
 
 ## Phase MP — Matched-pair discrimination (assumption-free) + trivial baseline (reviewer program)
 
-The single strongest, assumption-free result: hold difficulty constant BY DESIGN (coarsened exact
-matching) and test A-vs-B discrimination — no residualization, no modelling. (Our corpus is 1
-candidate/problem, so within-problem A/B pairs don't exist; CEM is the fallback.)
+> **CORRECTED 2026-12-12 (prereg D1 / P1b).** The first version of this section reported 0.871 vs
+> 0.555 using a detector trained on all records, including the matched solutions. That number was
+> leakage-inflated and is **withdrawn**. The reportable result is the leakage-free rerun below.
 
-**Matched pairs** — same dataset, EXACT step count, log-length within ±0.1 → **334 pairs**:
+Hold surface difficulty constant by coarsened exact matching (same dataset, EXACT step count,
+log-length within ±0.1) → **334 A/B pairs**. Out-of-fold scores: 5-fold cross-fitting grouped by
+problem (`experiments/icml/p1b_cem_leakfree.py`, seed 0).
 
-| | pairwise A<B accuracy | 95% CI |
+| leakage-free, out-of-fold | pairwise A<B accuracy | 95% CI |
 |---|---|---|
-| Step-SDAE detector | **0.871** | [0.835, 0.904] |
-| difficulty-only null | 0.555 | [0.503, 0.608] |
+| Step-SDAE detector | **0.674** | [0.623, 0.725] |
+| difficulty-only null | 0.539 | [0.485, 0.593] |
 
-The detector discriminates at 0.87 with difficulty matched out; the difficulty-null is ~0.55 (near
-chance) — **this IS the controlled null Fig 1's caption says doesn't exist, killing M2, and it
-converts M1 from "you residualized a mediator" to "we held difficulty constant by design and signal
-survived."** Caveat: use held-out pairs for the final number (frozen detector saw some pairs in
-training; the null shares that exposure, and its 0.55 floor shows difficulty isn't the driver).
+With surface features matched, the null is at chance and the detector still discriminates; the CIs do
+not overlap. The effect is real but about 40% of the size first reported (lift over chance 0.174, not
+0.371).
+
+## Phase P1 — Fixed-problem pilot (pre-registered, deps/ICML_PREREG.md)
+
+Same problem, so problem difficulty is exactly constant. 40 problems with both an A and a B solution
+(39 OlympiadBench, 1 GSM8K), 43 A×B pairs; every solution of these problems excluded from training;
+5 seeds; cluster bootstrap over problems (`experiments/icml/p1_fixed_problem.py`).
+
+| scorer | pairwise accuracy | 95% CI |
+|---|---|---|
+| Step-SDAE (5-seed mean) | 0.651 | [0.500, 0.787] |
+| difficulty-only null | 0.651 | [0.489, 0.796] |
+| length-only | 0.581 | [0.422, 0.738] |
+| pooled SBERT | 0.581 | [0.419, 0.733] |
+
+**Pre-registered verdict: WARNING** (detector does not beat the null). Reading, together with MP:
+within a fixed problem the surface features are *not* matched, and the unsound solution of a problem
+tends to be longer / have more steps, so surface statistics alone reach 0.65. So part of the
+"difficulty" confound is **solution-level** (unsound solutions differ in length and step count even on
+the same problem), not only problem-level difficulty. This sharpens R3's point. The pilot is
+underpowered (43 pairs, one dataset) and cannot separate 0.65 from 0.5 or 0.79; the generated
+multi-sample corpus (prereg P6) is required before any fixed-problem claim.
 
 **Trivial all-positive baseline** (f1 = 2p/(1+p)) vs difficulty-null vs step-SDAE, within dataset:
 
