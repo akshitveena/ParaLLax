@@ -287,3 +287,16 @@ holds fixed: difficulty (PRMBench yes, by pairing; others no) × surface (none b
 PRMBench; raw vs controlled AUROC per verifier; verifier ranking raw vs controlled (Kendall τ over all
 verifiers that pass their gate). Run after P9, before any paper text reports P11.
 
+**D6a (2026-12-13, after a code check with 20 bootstrap draws, before the registered 2,000-draw run).**
+(1) Two PRIME outputs are bare integers ("1", "4"); they are converted to text and kept.
+(2) Problem identity for grouping: the first implementation keyed on `strip()` text; a group-count
+check showed near-duplicate questions (whitespace/case variants) can land in different folds (PRMBench:
+1,641 → 1,548 groups after normalization). The key is now normalized (whitespace collapsed, lower-cased).
+This also changes the random fold assignment for every corpus. **Disclosure:** in the 20-draw code
+check, PRIME-AC was 0.634 [0.608, …] with the `strip` key (surface-predictable; headline 2/3) and 0.628
+[0.599, …] with the normalized key (weak; headline 1/3): the PRIME verdict sits on the 0.60 boundary and
+moves with fold assignment. Therefore both keys are run with the registered 2,000 draws and both are
+reported; the normalized key is primary because it is the correct implementation of "folds by problem".
+A fold-seed sweep (seeds 0–4) of the decision quantity is added as descriptive. If the two keys give
+different PRIME verdicts, PRIME is reported as **borderline** and the headline rule as **not robustly met**.
+
