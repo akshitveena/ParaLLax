@@ -181,6 +181,78 @@ With surface features matched, the null is at chance and the detector still disc
 not overlap. The effect is real but about 40% of the size first reported (lift over chance 0.174, not
 0.371).
 
+## Phase P11 — Benchmark audit (pre-registered D6; deviations D6a, D6b): can a validity label be predicted without reading the reasoning?
+
+`experiments/icml/p11_audit.py` (registered) and `p11x_exploratory.py` (not registered). Data:
+ProcessBench answer-correct subset (ours), PRIME (ACL 2026; no licence, analysis only),
+PRMBench (Apache-2.0). Five-fold cross-fitting grouped by normalized problem text; 2,000-draw cluster
+bootstrap. Normalized-key numbers are primary; `strip`-key numbers in brackets where they differ (D6a).
+
+**Solution level (registered primary).** Null = logistic regression on log words, LaTeX density, n_steps.
+
+| corpus | n (B) | null AUROC [95% CI] | +metadata | flexible null | verdict |
+|---|---|---|---|---|---|
+| ProcessBench-AC | 1,700 (521) | 0.780 [0.755, 0.803] | 0.797 | 0.776 | **surface-predictable** (both keys, 5/5 fold seeds) |
+| PRIME-AC | 1,455 (429) | 0.628 [0.596, 0.659] {strip: 0.634 [0.604, 0.667]} | 0.653 | 0.666 | **borderline**: weak (norm) vs surface-predictable (strip); 3/5 fold seeds pass |
+| PRMBench-pairs (excl. redundancy) | 8,197 (5,293) | 0.572 [0.563, 0.581] | — | 0.685 | weak (both keys, 5/5 seeds); within-pair accuracy 0.711 [0.697, 0.725] |
+
+**Pre-registered headline (≥ 2 of 3 surface-predictable): NOT robustly met** (1/3 primary key, 2/3
+strip key → per D6a, "not robustly met"). Do not claim that validity benchmarks are generally
+surface-predictable at the solution level.
+
+Secondary: PRIME-full (its own `verdict` task) 0.597. PRIME per subject: physics 0.700, math 0.606,
+biology 0.596, chemistry 0.554. Direction: B is longer in ProcessBench (coef +1.42 log words) and PRIME
+(+0.36, plus more LaTeX +0.32); PRMBench modified processes have more words but fewer steps.
+PRMBench per error type (within-pair accuracy of the pooled null): confidence 0.79, missing condition
+0.77, domain inconsistency 0.73, deception 0.68, step contradiction 0.67, circular 0.67,
+counterfactual 0.66, redundancy 0.38 (modified are longer in 93% of redundancy pairs, but the pooled
+model learned "fewer steps → modified").
+
+**Step level (registered).** Null = relative position, log k, log n, step log words, step LaTeX.
+
+| corpus | labelled steps (errors) | null AUROC [95% CI] | verdict |
+|---|---|---|---|
+| ProcessBench-AC | 10,125 (521) | 0.790 [0.769, 0.810] | **surface-predictable** |
+| PRMBench (modified processes) | 78,836 (12,954) | 0.761 [0.755, 0.768] | **surface-predictable** |
+
+100 of 6,051 PRMBench rows were excluded because their `error_steps` fall outside 1..n.
+
+*Exploratory (P11x, not registered).* Prefix-only null (drops n and k/n, which a causal PRM cannot
+see): ProcessBench 0.776 [0.756, 0.796], PRMBench 0.599 [0.590, 0.608]. Position-only (log k):
+0.543 / 0.509. So the mechanisms differ:
+- **ProcessBench:** step length. First-error steps are longer; this is visible to any verifier.
+- **PRMBench:** relative position. Errors are injected late; only whole-solution judges can see this.
+
+Position-stratified AUROC on ProcessBench (same-position pairs only): Shepherd 0.735 → 0.766, RLHFlow
+0.802 → 0.802, Qwen 0.559 → 0.585, prefix-only null 0.776 → 0.767. Position does not inflate these PRMs.
+
+**PRM step scores on ProcessBench (registered secondary), raw → controlled for the step features:**
+Shepherd 0.735 → 0.697 [0.675, 0.720]; RLHFlow 0.802 → 0.735 [0.712, 0.756]; Qwen 0.559 → 0.508
+[0.479, 0.536]. The text-free step null is 0.790 on the same steps: above Shepherd and Qwen, about
+level with RLHFlow.
+
+**Content probe (registered secondary; D6b-corrected).** Frozen MiniLM, mean-pooled, logistic regression.
+
+| corpus | raw | controlled | share explained by surface |
+|---|---|---|---|
+| ProcessBench-AC | 0.724 [0.698, 0.750] | 0.618 [0.588, 0.649] | 47% |
+| PRIME-AC | 0.636 [0.605, 0.667] | 0.623 [0.592, 0.653] | 10% |
+| PRMBench-pairs | 0.757 [0.747, 0.767] | 0.744 [0.734, 0.755] | 5% |
+
+The buggy pre-D6b values (0.528 / 0.586 / 0.728) are withdrawn. **Rival explanation to test next:** a
+frozen sentence-embedding probe cannot check arithmetic, yet it separates PRMBench's injected errors at
+0.744 after surface control. That points to lexical or stylistic artifacts of the injection (e.g. the
+"confidence" type), not validity. It is a hypothesis until a registered per-category / lexical-cue test.
+
+**What P11 supports for the paper:**
+- At the step level, the use these benchmarks are built for, labels are predictable without reading the
+  reasoning, through different construction mechanisms.
+- On ProcessBench a three-feature null rivals the PRMs we have.
+- At the solution level the picture varies by benchmark: ProcessBench strong, PRIME borderline, PRMBench
+  pooled weak but paired-shifted.
+
+**Not shown:** whether current strong verifiers exploit these artifacts (GPU, P12).
+
 ## Phase P10 — Is the PRM difficulty reading min-aggregation arithmetic? (pre-registered D5): **MIXED** (3/3 PRMs)
 
 `experiments/icml/p10_aggregation.py`. ρ = Spearman with measured difficulty (MATH + Omni rows, ~1,000).
