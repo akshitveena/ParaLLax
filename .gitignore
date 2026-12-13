@@ -24,3 +24,6 @@ outputs/*
 
 # macOS
 .DS_Store
+
+# third-party benchmarks (PRIME has no declared licence: never commit or redistribute)
+data/external/
