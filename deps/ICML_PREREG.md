@@ -224,3 +224,66 @@ on the seed-0 80% split, evaluate on 20%; seeds 0–4, mean).
 AND ρ(min-of-k, difficulty) ≤ 0.5 · ρ(min, difficulty). "Read" if ρ(null) < 0.5 · ρ(min) AND
 ρ(min-of-k) > 0.5 · ρ(min). Otherwise "mixed". Secondary: controlled AUROC of min-of-k vs min.
 
+**D6 (added 2026-12-13, before any P11 analysis code existed). New entry P11: benchmark audit.**
+
+*Inspected before registering (and nothing else):* schemas, row counts, label value counts, label
+cross-tabs, number of repeated questions, PRMBench per-category structure. No association between any
+label and any text or surface feature was computed. Data: `wonderful9462/PRIME` (PRIME.jsonl, sha256
+prefix e2ef111919be163d, no declared licence: analysis only, never redistributed) and
+`hitsmy/PRMBench_Preview` (Apache-2.0, sha256 prefix 3efe79ff68875136), stored in git-ignored
+`data/external/`.
+
+**P11. Can a benchmark's validity label be predicted without reading the reasoning?** The analogue of
+hypothesis-only baselines in NLI. It measures *label predictability from text-free features*, not
+whether verifiers use those features (that is P8, rewrites). Wording in the paper: "surface-predictable",
+not "confounded".
+
+*Corpora and labels (B = flawed).*
+- **ProcessBench-AC**: our 1,700 answer-correct solutions (B = Type B). Group = problem text. Metadata =
+  source dataset (4).
+- **PRIME-AC**: rows with `result` = 1 (1,455). B = `process` = 0 (429 lucky guesses), A = `process` = 1.
+  Group = question. Metadata = `first_level_subject` (4).
+- **PRMBench-pairs**: A = unique original processes (deduplicated on question + process text),
+  B = modified processes. Excluded: `multi_solutions` (no error by construction). Group = original
+  question. **Primary estimate also excludes `redundency`**, where the error is *defined* as added steps
+  (length is the construct there); it is reported separately. No metadata (same source; problems paired).
+- Secondary: **PRIME-full**, the benchmark's own task: predict `verdict` over all 2,527 rows.
+
+*Steps.* ProcessBench and PRMBench: the given step lists. PRIME: `output` split on blank lines; if that
+yields fewer than 2 segments, on single newlines; empty segments dropped.
+
+*Text-free features (primary null, solution level).* log(1 + words), LaTeX density
+((count of "\\" + count of "$") / words), number of steps. "+metadata" variant adds the one-hot metadata.
+*Flexible null (secondary).* Histogram gradient boosting (sklearn defaults, random_state 0) on 8
+character-class features: the 3 above + mean and max log step length, digit fraction, "=" per word,
+fraction of steps containing LaTeX.
+
+*Step level.* Labelled steps only. ProcessBench: step label 0/1 (−1 = after the first error, excluded).
+PRMBench: steps of modified processes (excluding `multi_solutions`), label 1 iff the 1-indexed position is
+in `error_steps`; rows with any `error_steps` index outside 1..n are excluded and counted. Text-free step
+features: relative position k/n, log k, log n, log(1 + step words), step LaTeX density. PRIME has no
+step labels and is not in the step-level analysis.
+
+*Estimation.* Logistic regression (standardized features) unless stated. 5-fold cross-fitting with
+folds assigned by problem (groups permuted with RandomState(0)); out-of-fold scores → AUROC and AUPRC.
+95% CI: cluster bootstrap over problems, 2,000 draws. Sensitivity: fold seeds 1–4 reported as a range.
+PRMBench-pairs also: within-pair accuracy P(score(modified) > score(original)), cluster-bootstrapped.
+
+*Decision rule (per corpus, primary null).* **Surface-predictable** if the 95% CI lower bound of AUROC
+> 0.60; **not surface-predictable** if the upper bound < 0.55; otherwise **weak**. Same thresholds at
+step level. The headline "validity benchmarks are surface-predictable" is supported only if at least 2 of
+the 3 corpora are surface-predictable at solution level; if PRIME and PRMBench both are not, the claim is
+narrowed to ProcessBench-style corpora and this is reported.
+
+*Secondary (descriptive).* (i) Per PRMBench category and per PRIME subject. (ii) Direction: sign of each
+standardized coefficient (is B longer?). (iii) Content probe: frozen all-MiniLM-L6-v2 step embeddings,
+mean-pooled, standardized LR, same cross-fitting; raw vs controlled (residualized on the corpus's surface
+features + metadata, fit on training folds); surface share = (raw − controlled) / (raw − 0.5).
+(iv) ProcessBench step level: cached PRM step scores (Shepherd, RLHFlow, Qwen; gate > 0.55 as in E1),
+raw step AUROC vs controlled (residualized on the step features). (v) The 2 × 2 of what each benchmark
+holds fixed: difficulty (PRMBench yes, by pairing; others no) × surface (none by design).
+
+*Deferred to GPU, registered now.* The same PRMs plus ≥ 1 generative verifier scored on PRIME-AC and
+PRMBench; raw vs controlled AUROC per verifier; verifier ranking raw vs controlled (Kendall τ over all
+verifiers that pass their gate). Run after P9, before any paper text reports P11.
+
