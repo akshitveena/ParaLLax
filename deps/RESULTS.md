@@ -181,6 +181,30 @@ With surface features matched, the null is at chance and the detector still disc
 not overlap. The effect is real but about 40% of the size first reported (lift over chance 0.174, not
 0.371).
 
+## Phase P10 — Is the PRM difficulty reading min-aggregation arithmetic? (pre-registered D5): **MIXED** (3/3 PRMs)
+
+`experiments/icml/p10_aggregation.py`. ρ = Spearman with measured difficulty (MATH + Omni rows, ~1,000).
+
+| PRM (gate) | ρ min | ρ min-of-3 | ρ mean | ρ arithmetic null | ctl AUROC min / min-of-3 / mean / null |
+|---|---|---|---|---|---|
+| Math-Shepherd (0.735) | +0.330 | +0.322 | +0.348 | +0.251 | 0.646 / 0.650 / 0.660 / 0.482 |
+| RLHFlow (0.802) | +0.464 | +0.442 | +0.454 | +0.248 | 0.686 / 0.707 / 0.710 / 0.460 |
+| Qwen (0.559, weak gate) | +0.217 | +0.205 | +0.211 | +0.256 | 0.490 / 0.493 / 0.512 / 0.429 |
+
+Verdict MIXED by the pre-registered rule, because both halves of the rival hold partly:
+- **Arithmetic is real.** Step scores with no content (i.i.d., same step count) already give ρ ≈ +0.25
+  with difficulty, because harder problems have more steps.
+- **But it is not the whole story** for the two PRMs with good gates. Step-count-invariant aggregation
+  (min-of-3) keeps almost all of the difficulty association (0.322 vs 0.330; 0.442 vs 0.464), so they
+  read difficulty-related content beyond the order statistic. Qwen sits at or below the null: its
+  difficulty reading is arithmetic only, and it has no controlled validity signal (0.49).
+- **The protocol removes the arithmetic.** The content-free null's controlled AUROC is below chance
+  (0.43–0.48), so the confound controls absorb the step-count artifact completely.
+- Not a criterion, descriptive: step-count-invariant aggregators give equal or slightly higher
+  controlled AUROC than min (RLHFlow 0.707–0.710 vs 0.686). Single split family; no CI on this difference.
+
+Paper use: answers "is this just min arithmetic?" — partly, quantified, and the controls handle it.
+
 ## Phase P5′ — Step-SDVAE (pre-registered D4): **FAILED** (posterior collapse) — informative negative
 
 `experiments/icml/p5_sdvae.py`. Validity latent z_v (16-d) + content latent z_c (48-d) per step;
