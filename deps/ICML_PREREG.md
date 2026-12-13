@@ -300,3 +300,13 @@ reported; the normalized key is primary because it is the correct implementation
 A fold-seed sweep (seeds 0–4) of the decision quantity is added as descriptive. If the two keys give
 different PRIME verdicts, PRIME is reported as **borderline** and the headline rule as **not robustly met**.
 
+**D6b (2026-12-13, after the registered P11 run).** Bug in the *secondary* content-probe analysis: the
+controlled probe was trained on rows residualized by fold-specific fits that had seen the test fold
+(two-stage cross-fitting), instead of the registered "residualization fit on the training folds". Found
+by cross-checking against P4 (registered P11 code gave ProcessBench controlled 0.528; the P4 protocol
+reproduces 0.636 exactly, grouped 5-fold gives 0.618; cached embeddings verified identical to the base
+encoder, cosine 1.000000). Fixed (per fold: fit on training rows, apply to all, train, score held-out
+fold) and re-run. The buggy numbers (ProcessBench 0.528, PRIME 0.586, PRMBench 0.728) are withdrawn.
+Primary analyses (solution- and step-level nulls) and the PRM step control (single-stage) are
+unaffected.
+

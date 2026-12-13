@@ -207,7 +207,16 @@ if not A.no_embed:
         c = corp[name]; E = pooled(c["steps"]); y, g = c["y"], c["g"]
         C = np.c_[c["X"], onehot(c["meta"])] if c["meta"] is not None else c["X"]
         raw = auc_ci(y, crossfit(E, y, g), g)
-        ctl = auc_ci(y, crossfit(resid_crossfit(E, C, g), y, g), g)
+        # D6b fix: per outer fold, fit the residualization on that fold's training rows, apply it to all rows,
+        # then train the probe on training rows and score the held-out fold (the earlier two-stage version
+        # trained on rows residualized by fits that had seen the test fold).
+        fo = folds(g, 0); pc = np.zeros(len(y))
+        for k in range(5):
+            tr, te = fo != k, fo == k
+            sc = StandardScaler().fit(C[tr]); C1 = np.c_[np.ones(len(C)), sc.transform(C)]
+            Rk = E - C1 @ np.linalg.lstsq(C1[tr], E[tr], rcond=None)[0]
+            pc[te] = make_pipeline(StandardScaler(), LogisticRegression(max_iter=5000)).fit(Rk[tr], y[tr]).predict_proba(Rk[te])[:, 1]
+        ctl = auc_ci(y, pc, g)
         share = (raw[0] - ctl[0]) / (raw[0] - 0.5) if raw[0] > 0.5 else float("nan")
         res["content"][name] = dict(raw=raw, controlled=ctl, surface_share=share)
         print(f"  {name:<20} raw {raw[0]:.3f} [{raw[1]:.3f}, {raw[2]:.3f}]  controlled {ctl[0]:.3f} [{ctl[1]:.3f}, {ctl[2]:.3f}]  surface share {share:.0%}")
