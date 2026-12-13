@@ -198,3 +198,29 @@ and with the B label; mean-ablation (set to train mean) → change in chain-head
 all steps → change in mean chain P(B). A dimension is "surface-carrying" if |ρ| > 0.2 with any surface
 statistic. Report the controlled AUROC of a probe on the non-surface-carrying dimensions only.
 
+**D5 (added 2026-12-13, before any analysis code existed). New entry P10.**
+
+**P10. Is the PRMs' "difficulty reading" just min-aggregation arithmetic?** Rival explanation (rule 10):
+the chain score 1 − min(step scores) rises with the number of steps purely as an order statistic, and
+harder problems have more steps. If so, the PRM-difficulty association is arithmetic, not something the
+PRM reads.
+
+*Data.* Cached step scores (`results/results_prm/scores*.json`) for every PRM whose step-level gate
+AUROC > 0.55 (as in E1); Skywork excluded (adapter produced no rows). Measured difficulty = within-dataset
+percentile of MATH level / Omni-MATH rating (P2 matching), MATH and Omni-MATH rows only.
+
+*Aggregators* (higher = more suspicious): min (1 − min), mean (1 − mean), min-of-k (k = 3: average over
+200 random 3-step subsets of 1 − min; all steps if fewer than 3), last (1 − last step).
+*Arithmetic null:* replace each solution's step scores with i.i.d. draws from that PRM's pooled step-score
+distribution, keeping n_steps; aggregate with min; average over 200 draws. This carries length but no
+content.
+
+*Metrics, per PRM.* (a) Spearman ρ of each aggregator and of the arithmetic null with measured difficulty
+(pooled MATH + Omni rows); 2,000-draw bootstrap over solutions. (b) AUROC for Type B, raw and controlled
+(P4 protocol: residualize on [1, standardized log length, LaTeX density, n_steps, dataset one-hot]; fit
+on the seed-0 80% split, evaluate on 20%; seeds 0–4, mean).
+
+*Decision rule (per PRM, then majority).* "Arithmetic" if ρ(null, difficulty) ≥ 0.5 · ρ(min, difficulty)
+AND ρ(min-of-k, difficulty) ≤ 0.5 · ρ(min, difficulty). "Read" if ρ(null) < 0.5 · ρ(min) AND
+ρ(min-of-k) > 0.5 · ρ(min). Otherwise "mixed". Secondary: controlled AUROC of min-of-k vs min.
+
